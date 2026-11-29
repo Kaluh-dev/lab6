@@ -55,4 +55,17 @@ router.post('/', async (req, res) => {
   res.status(201).location(`/links/${row.code}`).json(toLink(row));
 });
 
+// GET /links — список
+router.get('/', async (req, res) => {
+  const rows = await db.any(`SELECT ${COLUMNS} FROM links ORDER BY created_at DESC, code`);
+  res.json(rows.map(toLink));
+});
+
+// GET /links/:code — одне посилання (лічильник кліків не чіпає)
+router.get('/:code', async (req, res) => {
+  const row = await db.oneOrNone(`SELECT ${COLUMNS} FROM links WHERE code = $1`, [req.params.code]);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', `Посилання "${req.params.code}" не існує`);
+  res.json(toLink(row));
+});
+
 export default router;
