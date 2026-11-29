@@ -68,4 +68,13 @@ router.get('/:code', async (req, res) => {
   res.json(toLink(row));
 });
 
+// PATCH /links/:code — зміна оригінального посилання
+router.patch('/:code', async (req, res) => {
+  const body = requireObjectBody(req.body);
+  const url = validateUrl(body.url);
+  const row = await db.oneOrNone(`UPDATE links SET url = $2 WHERE code = $1 RETURNING ${COLUMNS}`, [req.params.code, url]);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', `Посилання "${req.params.code}" не існує`);
+  res.json(toLink(row));
+});
+
 export default router;
