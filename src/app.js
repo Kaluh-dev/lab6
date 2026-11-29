@@ -1,5 +1,6 @@
 import express from 'express';
 import { db } from './db.js';
+import { mountDocs } from './docs.js';
 
 export function createApp() {
   const app = express();
@@ -16,6 +17,8 @@ export function createApp() {
       res.status(503).json({ status: 'error', database: 'down' });
     }
   });
+
+  mountDocs(app); // Swagger UI на /docs
 
   return app;
 }
