@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: Сервіс скорочення посилань
+  version: 1.0.0
+  description: |
+    Створення коротких посилань (зі своїм alias або згенерованих), перехід за ними
+    з підрахунком кліків, перегляд, зміна й видалення.
+  license:
+    name: ISC
+    url: https://opensource.org/license/isc-license-txt
+servers:
+  - url: /
+    description: Той самий хост, з якого відкрито цю документацію
+tags:
+  - name: links
+    description: Керування короткими посиланнями
+  - name: redirect
+    description: Перехід за коротким посиланням
+  - name: system
+    description: Службові точки
+
+paths:
+  /links:
+    post:
+      tags: [links]
+      operationId: createLink
+      summary: Створити коротке посилання
+      description: Якщо alias не передано, код генерується автоматично.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLink'
+            examples:
+              generated:
+                summary: Код згенерує сервер
+                value:
+                  url: https://example.com/some/very/long/path?a=1
+              custom:
+                summary: Власний alias
+                value:
+                  url: https://example.com/docs
+                  alias: my-docs
+      responses:
+        '201':
+          description: Посилання створено
+          headers:
+            Location:
+              description: Адреса створеного ресурсу
+              schema:
+                type: string
+                example: /links/my-docs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Alias уже зайнятий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [links]
+      operationId: listLinks
+      summary: Список усіх посилань
+      description: Повертає всі посилання, від новіших до старіших.
+      security: []
+      responses:
+        '200':
+          description: Список посилань (може бути порожнім)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Link'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /links/{code}:
+    parameters:
+      - $ref: '#/components/parameters/Code'
+    get:
+      tags: [links]
+      operationId: getLink
+      summary: Інформація про одне посилання
+      description: Оригінальне посилання, коротке посилання, дата створення, кількість кліків. Лічильник не змінює.
+      security: []
+      responses:
+        '200':
+          description: Посилання знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      tags: [links]
+      operationId: updateLink
+      summary: Змінити оригінальне посилання
+      description: Код і лічильник кліків не змінюються.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLink'
+      responses:
+        '200':
+          description: Оригінальне посилання змінено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [links]
+      operationId: deleteLink
+      summary: Видалити посилання
+      security: []
+      responses:
+        '204':
+          description: Посилання видалено
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /{code}:
+    get:
+      tags: [redirect]
+      operationId: followLink
+      summary: Перейти за коротким посиланням
+      description: Збільшує лічильник кліків на 1 і перенаправляє на оригінальне посилання.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Code'
+      responses:
+        '302':
+          description: Тимчасове перенаправлення на оригінальне посилання
+          headers:
+            Location:
+              description: Оригінальне посилання
+              schema:
+                type: string
+                format: uri
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Стан сервісу
+      description: Перевіряє, що застосунок працює і база даних відповідає.
+      security: []
+      responses:
+        '200':
+          description: Сервіс і база даних працюють
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                database: up
+        '503':
+          description: Застосунок працює, але база даних недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: error
+                database: down
+
+components:
+  parameters:
+    Code:
+      name: code
+      in: path
+      required: true
+      description: Код короткого посилання (або власний alias)
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 32
+        pattern: '^[A-Za-z0-9_-]+$'
+      example: my-docs
+
+  schemas:
+    CreateLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Оригінальне посилання, лише http або https, без логіна й пароля
+          example: https://example.com/some/very/long/path?a=1
+        alias:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9_-]+$'
+          description: Власний код. Не може бути links, health або docs
+          example: my-docs
+    UpdateLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          example: https://example.com/new-address
+    Link:
+      type: object
+      required: [code, shortUrl, url, clicks, createdAt]
+      properties:
+        code:
+          type: string
+          example: my-docs
+        shortUrl:
+          type: string
+          format: uri
+          example: http://localhost:3000/my-docs
+        url:
+          type: string
+          format: uri
+          example: https://example.com/docs
+        clicks:
+          type: integer
+          minimum: 0
+          example: 3
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-11-29T10:15:30.000Z'
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ok, error]
+        database:
+          type: string
+          enum: [up, down]
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Машинний код помилки
+          example: ALIAS_TAKEN
+        message:
+          type: string
+          description: Пояснення для людини
+          example: Alias "my-docs" уже зайнятий
+
+  responses:
+    BadRequest:
+      description: Некоректний запит (невалідне посилання чи alias, неправильний JSON)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Посилання з таким кодом не існує
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: Тіло запиту перевищує 10 КБ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceUnavailable:
+      description: База даних недоступна
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY src ./src
+COPY openapi.yaml ./openapi.yaml
 
 # Не запускаємо процес від root
 USER node

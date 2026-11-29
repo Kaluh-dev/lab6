@@ -1,0 +1,7 @@
+extends:
+  - recommended
+rules:
+  # GET /{code} за своєю суттю відповідає лише перенаправленням 302, 2xx у нього немає
+  operation-2xx-response: off
+  # GET /links (список) і GET /health не мають помилок клієнта: вхідних даних немає
+  operation-4xx-response: off
