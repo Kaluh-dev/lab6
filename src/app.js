@@ -4,6 +4,7 @@ import { mountDocs } from './docs.js';
 import linksRouter from './routes/links.js';
 import { errorHandler } from './errors.js';
 import { followLink } from './routes/redirect.js';
+import { notFound } from './errors.js';
 
 export function createApp() {
   const app = express();
@@ -28,6 +29,8 @@ export function createApp() {
   app.use('/links', linksRouter);
 
   app.get('/:code', followLink);
+
+  app.use(notFound); // усе інше — JSON 404
   app.use(errorHandler); // останнім: ловить помилки всіх маршрутів
 
   return app;

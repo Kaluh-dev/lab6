@@ -17,6 +17,11 @@ function isDbUnavailable(err) {
   );
 }
 
+// Запит на шлях, якого немає (раніше за нього спрацювали б усі відомі маршрути)
+export function notFound(req, res) {
+  res.status(404).json({ code: 'NOT_FOUND', message: `Шляху ${req.method} ${req.path} не існує` });
+}
+
 // Єдине місце, де помилки перетворюються на відповіді. У Express 5 помилки
 // async-обробників потрапляють сюди автоматично, без try/catch і next(err).
 export function errorHandler(err, req, res, next) {
