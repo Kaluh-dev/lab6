@@ -3,6 +3,7 @@ import { db } from './db.js';
 import { mountDocs } from './docs.js';
 import linksRouter from './routes/links.js';
 import { errorHandler } from './errors.js';
+import { followLink } from './routes/redirect.js';
 
 export function createApp() {
   const app = express();
@@ -25,6 +26,8 @@ export function createApp() {
   mountDocs(app); // Swagger UI на /docs
 
   app.use('/links', linksRouter);
+
+  app.get('/:code', followLink);
   app.use(errorHandler); // останнім: ловить помилки всіх маршрутів
 
   return app;
