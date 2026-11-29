@@ -1,10 +1,14 @@
 import express from 'express';
 import { db } from './db.js';
 import { mountDocs } from './docs.js';
+import linksRouter from './routes/links.js';
+import { errorHandler } from './errors.js';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // Розбір JSON-тіла: ліміт 10 КБ, бо потрібні лише url і alias
+  app.use(express.json({ limit: '10kb' }));
 
   // Порядок маршрутів важливий: конкретні шляхи мають іти ПЕРЕД /:code,
   // інакше "health", "links" і "docs" були б сприйняті як короткі коди.
@@ -19,6 +23,9 @@ export function createApp() {
   });
 
   mountDocs(app); // Swagger UI на /docs
+
+  app.use('/links', linksRouter);
+  app.use(errorHandler); // останнім: ловить помилки всіх маршрутів
 
   return app;
 }
