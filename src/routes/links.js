@@ -77,4 +77,11 @@ router.patch('/:code', async (req, res) => {
   res.json(toLink(row));
 });
 
+// DELETE /links/:code — видалення
+router.delete('/:code', async (req, res) => {
+  const deleted = await db.result('DELETE FROM links WHERE code = $1', [req.params.code], (r) => r.rowCount);
+  if (deleted === 0) throw new ApiError(404, 'NOT_FOUND', `Посилання "${req.params.code}" не існує`);
+  res.status(204).end();
+});
+
 export default router;
